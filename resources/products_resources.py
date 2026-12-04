@@ -1,27 +1,31 @@
 from flask import request
 from flask_restful import Resource
 from db import db
-from models import ProductModel
+from schemas import ProductSchema
+from utils import CloudinaryHelper
+
+cloudinary_helper = CloudinaryHelper()
 
 class ProductResource(Resource):
-    def post(self):
-        try:
-            data = request.form
-            new_product = ProductModel(
-                name=data["name"],
-                description=data.get("description"),
-                price=data["price"],
-                stock=data["stock"],
-                category_id=data["category_id"]
-            )
-            db.session.add(new_product)
-            db.session.commit()
+   def post(self):
+      try:
+         data = request.form
+         # name=data["name"], description=data["description"]
+         validated_data = ProductSchema(**data)
+         image = request.files.get("image")
+
+         if not image:
             return {
-                "msg": "Producto creado exitosamente",
-                "data": new_product.to_json()
-            }, 201
-        except Exception:
-            db.session.rollback()
-            return {
-                "msg": "Hubo un error en el servidor"
-            }, 500
+               "msg": "La imagen es obligatoria"
+            },400
+
+         cloudinary_helper.upload_images(image)
+
+         return {
+            "msg": "Imagen subida exitosamente"
+         }
+         
+      except Exception:
+         return {
+            "msg": "Hubo un error en el servidor"
+         }, 500

@@ -3,3 +3,4 @@
 from .userResource import UserResource
 from .categories_resources import CategoryResource, OneCategoryResource  # Importar CategoriesResource
 from .roles_resources import RolesResource  # Importar RolesResource
+from .products_resources import ProductResource  # Importar ProductResource
