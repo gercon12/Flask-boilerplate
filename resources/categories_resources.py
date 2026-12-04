@@ -1,5 +1,6 @@
 #Siempre vas a importar
-from flask_restful import Resource # esto siempre se importa
+from flask_restful import Resource
+from sqlalchemy import delete # esto siempre se importa
 from db import db #esto siempre se importa
 from flask import request #esto siempre se importa
 from schemas import CategorySchema #importamos el schema de la categoria
@@ -43,3 +44,59 @@ class CategoryResource(Resource):
                 "msg": "Hubo un error en el servidor"
             }, 500
 
+class OneCategoryResource(Resource):
+    def get(self, id):
+        try:
+            #one_category = CategoryModel.query.get(id)
+            one_category = CategoryModel.query.filter_by(id=id, is_active=True).first()
+            if one_category is None:
+                return {
+                    "msg": "No se encontro la categoria"
+                }, 404
+            return one_category.to_json()
+        except Exception:
+            return {
+                "msg": "Hubo un error en el servidor"
+            }, 500
+
+    def delete(self, id):
+        try:
+            one_category = CategoryModel.query.get(id)
+            if one_category is None:
+                return {
+                    "msg": "No se encontro la categoria"
+                }, 404
+            one_category.is_active = False
+            db.session.commit()
+            return {
+                "msg": "Categoria eliminada exitosamente"
+            } 
+        except Exception:
+            db.session.rollback()
+            return {
+                "msg": "Hubo un error en el servidor"
+            }, 500
+
+    def put(self, id):
+        try:
+            one_category = CategoryModel.query.get(id)
+            if not one_category:
+                return {
+                    "msg": "No se encontro la categoria"
+                }, 404
+            data = request.get_json() #capturamos el json que nos envian
+            validated_data = CategorySchema(name=data["name"]) # validada
+            one_category.name = validated_data.name #actualizacion
+            db.session.commit()
+            return {
+                "msg": "Categoria actualizada exitosamente"
+            }
+        except ValidationError as e:
+            return {"error": e.errors()}, 400           
+        except Exception:
+            db.session.rollback()
+            return {
+                "msg": "Hubo un error en el servidor"
+            }, 500 
+
+        
