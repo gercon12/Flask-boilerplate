@@ -3,6 +3,8 @@ from flask_restful import Resource
 from db import db
 from schemas import ProductSchema
 from utils import CloudinaryHelper
+from models import ProductModel
+from pydantic import ValidationError
 
 cloudinary_helper = CloudinaryHelper()
 
@@ -19,13 +21,39 @@ class ProductResource(Resource):
                "msg": "La imagen es obligatoria"
             },400
 
-         cloudinary_helper.upload_images(image)
+         secure_url, public_id = cloudinary_helper.upload_images(image)
+         if not secure_url:
+            return {
+               "msg": "Hubo un error al subir la imagen"
+            }, 400
+
+         new_product = ProductModel(
+            name=validated_data.name,
+            code="P-02",
+            description=validated_data.description,
+            image=public_id,
+            brand=validated_data.brand,
+            size=validated_data.size,
+            price=validated_data.price,
+            stock=validated_data.stock,
+            #is_active=validated_data.is_active,
+            category_id=validated_data.category_id
+         )
+
+         db.session.add(new_product)
+         db.session.commit()
 
          return {
             "msg": "Imagen subida exitosamente"
          }
+
+      except ValidationError as e:
+         return {
+            "msg": e.errors()
+         }, 400
          
-      except Exception:
+      except Exception as e:
+         print(str(e))
          return {
             "msg": "Hubo un error en el servidor"
          }, 500
