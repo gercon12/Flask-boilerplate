@@ -57,3 +57,21 @@ class ProductResource(Resource):
          return {
             "msg": "Hubo un error en el servidor"
          }, 500
+
+   def get(self):
+      try:
+         products = ProductModel.query.filter_by(is_active=True).all()
+         response = []
+         for product in products:
+            #product_data = product.to_json()
+            #product_data["image"] = cloudinary_helper.get_full_url(product.image)
+            response.append(product.to_json())
+         return {
+            "msg": "Productos obtenidos exitosamente",
+            "products": response
+         }
+      except Exception as e:
+         print(str(e))
+         return {
+            "msg": "Hubo un error en el servidor"
+         }, 500
