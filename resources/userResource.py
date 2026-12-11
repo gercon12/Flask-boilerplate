@@ -30,3 +30,5 @@ class UserResource(Resource):
         db.session.commit()
 
         return UserResponse.model_validate(user).model_dump(), 201
+
+
