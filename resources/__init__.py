@@ -5,4 +5,4 @@ from .categories_resources import CategoryResource, OneCategoryResource  # Impor
 from .roles_resources import RolesResource  # Importar RolesResource
 from .products_resources import ProductResource  # Importar ProductResource
 from .customers_resources import CustomerResource  # Importar CustomerResource
-from .users_resources import RegisterResource  # Importar RegisterResource
+from .users_resources import RegisterResource, LoginResource  # Importar RegisterResource and LoginResource

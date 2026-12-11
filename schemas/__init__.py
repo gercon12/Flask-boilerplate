@@ -5,4 +5,4 @@ from .categories_schemas import CategorySchema
 from .roles_schemas import RoleSchema
 from .customers_schemas import CustomerSchema   
 from .products_schemas import ProductSchema
-from .users_schemas import UserRegisterSchema
+from .users_schemas import UserRegisterSchema, UserLoginSchema
