@@ -4,6 +4,7 @@ from db import db
 from schemas import UserRegisterSchema, UserLoginSchema
 from models import UserModel
 import bcrypt
+from flask_jwt_extended import create_access_token
 
 
 class RegisterResource(Resource):
@@ -55,38 +56,104 @@ class RegisterResource(Resource):
         
 
 
+# class LoginResource(Resource):
+#    def post(self):
+#       try:
+#          data = request.get_json()
+#          validated_data = UserLoginSchema(**data)
+
+#          # 01. Validar la existencia del usuario
+#          user = UserModel.query.filter_by(email=validated_data.email).first()
+
+#          if not user:
+#             return {
+#                "msg": "Email o password invalido"
+#             }, 401
+
+#          # 02. Validar la contraseña
+#          bytes_password = validated_data.password.encode("utf-8")
+#          bytes_hashed_password = user.password.encode("utf-8")
+#          password_verified = bcrypt.checkpw(bytes_password, bytes_hashed_password)
+
+#          if not password_verified:
+#             return {
+#                "msg": "Email o password invalido"
+#             }, 401
+
+#         # 03. Generar el token JWT para nuestro usuario
+#         access_token = create_access_token(identity=str(user.id))
+         
+
+#         return {
+#             "msg": "Inicio de sesion exitoso",
+#             "access_token": access_token
+#          },200
+#    except Exception as e:
+#       print("ERROR EN LOGIN:", repr(e))
+
+#       except Exception:
+#          return {
+#             "msg": "Hubo un error en el servidor"
+#          }, 500
+
+from flask_restful import Resource
+from flask import request
+from pydantic import ValidationError
+from flask_jwt_extended import create_access_token
+from schemas import UserLoginSchema
+from models import UserModel
+import bcrypt
+
+
 class LoginResource(Resource):
-   def post(self):
-      try:
-         data = request.get_json()
-         validated_data = UserLoginSchema(**data)
+    def post(self):
+        try:
+            data = request.get_json() or {}
+            validated_data = UserLoginSchema(**data)
 
-         # 01. Validar la existencia del usuario
-         user = UserModel.query.filter_by(email=validated_data.email).first()
+            # 01. Validar la existencia del usuario
+            user = UserModel.query.filter_by(email=validated_data.email).first()
 
-         if not user:
+            if not user or not user.password:
+                return {
+                    "msg": "Email o password invalido"
+                }, 401
+
+            # 02. Validar la contraseña
+            bytes_password = validated_data.password.encode("utf-8")
+            bytes_hashed_password = user.password.encode("utf-8")
+            password_verified = bcrypt.checkpw(bytes_password, bytes_hashed_password)
+
+            if not password_verified:
+                return {
+                    "msg": "Email o password invalido"
+                }, 401
+
+            # 03. Generar el token JWT para nuestro usuario
+            access_token = create_access_token(identity=str(user.id),
+                                               additional_claims={
+                                                    "role_id": user.role_id,
+                                                    "name": user.name,
+                                                    "last_name": user.last_name,
+                                                    "email": user.email
+                                               })
+
             return {
-               "msg": "Email o password invalido"
-            }, 401
+                "msg": "Inicio de sesion exitoso",
+                "access_token": access_token,
+            }, 200
 
-         # 02. Validar la contraseña
-         bytes_password = validated_data.password.encode("utf-8")
-         bytes_hashed_password = user.password.encode("utf-8")
-         password_verified = bcrypt.checkpw(bytes_password, bytes_hashed_password)
-
-         if not password_verified:
+        except ValidationError as e:
             return {
-               "msg": "Email o password invalido"
-            }, 401
+                "msg": "Datos de entrada invalidos",
+                "errors": e.errors(),
+            }, 400
 
-         return {
-            "msg": "Inicio de sesion exitoso"
-         }
-
-      except Exception:
-         return {
-            "msg": "Hubo un error en el servidor"
-         }, 500
+        except Exception as e:
+            print("ERROR EN LOGIN:", repr(e))
+            return {
+                "msg": "Hubo un error en el servidor"
+            }, 500
 
     
 

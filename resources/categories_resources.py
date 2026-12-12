@@ -6,11 +6,13 @@ from flask import request #esto siempre se importa
 from schemas import CategorySchema #importamos el schema de la categoria
 from pydantic import ValidationError #importamos la libreria de validacion de datos
 from models import CategoryModel #importamos el modelo de la categoria
-
+#from flask_jwt_extended import jwt_required #importamos la libreria de jwt para proteger las rutas
+from utils import role_required, Administrador, Operador, Supervisor, usuario #importamos el decorador de roles y los ids de los roles
 
 # Para crear tu resource(controlador)
 class CategoryResource(Resource):
     def post(self):
+    
         try:
             #Obtener los datos del request y validarlos con el schema
             data = request.get_json()
@@ -29,6 +31,8 @@ class CategoryResource(Resource):
             db.session.rollback()
             return {"error": "Ha ocurrido un error en la categoria"}, 500
 
+    #@jwt_required()  # Protege la ruta con JWT
+    @role_required(usuario)  # Protege la ruta con roles
     def get(self):
         try:
             categories = CategoryModel.query.filter_by(is_active=True)
